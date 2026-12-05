@@ -81,5 +81,17 @@ int inverser_mod_pow(int a, int n){
 }
 
 int main(){
+    int a = 48;
+    int b = 18;
+    int x,y;
+    int g = extended_gcd(a,b,&x,&y);
+
+    printf("GCD (%d,%d): %d\n",a,b,gcd(a,b));
+    printf("Extended GCD (%d,%d): %d, x = %d, y = %d\n",a,b,g,x,y);
+    printf("%d * (%d) + %d * (%d) = %d\n",a,x,b,y,a*x+b*y);
+    printf("Fast power (1.5,2): %g\n",(double)fast_pow(1.5,2));
+    printf("Inverse (3,10) by Euclid: %d\n",inverse_mod(3,10));
+    printf("Inverse (3,10) by power: %d\n",inverser_mod_pow(3,10));
+
     return 0;
 }

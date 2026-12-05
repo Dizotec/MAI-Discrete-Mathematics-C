@@ -127,5 +127,17 @@ double mangoldt(int n){
     return log(n);
 }
 int main(){
+    int n = 12;
+
+    printf("n = %d\n",n);
+    printf("Mobius: %d\n",moebius(n));
+    printf("Quantity of divisors: %d\n",quantity_divs(n));
+    printf("Euler: %d\n",phi(n));
+    printf("Sum of divisors: %d\n",sum_of_divs(n));
+    printf("Quantity of prime divisors: %d\n",quantity_of_simple_divs(n));
+    printf("Carmichael: %d\n",Karmichael(n));
+    printf("Mangoldt: %g\n",mangoldt(n));
+    printf("Mangoldt (8): %g\n",mangoldt(8));
+
     return 0;
 }
