@@ -55,14 +55,14 @@ int Karmichael(int n ){
 
     int limit = phi(n);
     for (int k = 1; k <= limit; k++) {
-        int ok = 1;
+        int flag = 1;
         for (int a = 1; a < n; a++) {
             if (gcd(a, n) == 1 && mod_pow(a, k, n) != 1) {
-                ok = 0;
+                flag = 0;
                 break;
             }
         }
-        if (ok) return k;
+        if (flag) return k;
     }
 
     return -1;
