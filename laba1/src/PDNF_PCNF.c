@@ -2,14 +2,14 @@
 
 int calc(char converted_formula[256], int values[26]);
 
-void pdnf_pcnf(int count, char seen_letters[count + 1], char converted_formula[256]) {
+int pdnf_pcnf(int count, char seen_letters[count + 1], char converted_formula[256]) {
     int values[26] = {0};
     int total_rows = 1;
 
     for (int i = 0; i < count; i++) {
         total_rows *= 2;
     }
-
+    // target сразу для СДНФ , СКНФ 
     for (int target = 1; target >= 0; target--) {
         int groups = 0;
 
@@ -20,8 +20,11 @@ void pdnf_pcnf(int count, char seen_letters[count + 1], char converted_formula[2
         }
 
         if (count == 0) {
-            printf("cannot build: formula has no variables (F = %d).\n",
-                   calc(converted_formula, values));
+            int result = calc(converted_formula, values);
+            if (result < 0) {
+                return 1;
+            }
+            printf("cannot build: formula has no variables (F = %d).\n", result);
             continue;
         }
 
@@ -34,6 +37,9 @@ void pdnf_pcnf(int count, char seen_letters[count + 1], char converted_formula[2
             }
 
             int result = calc(converted_formula, values);
+            if (result < 0) {
+                return 1;
+            }
             if (result != target) {
                 continue;
             }
@@ -74,4 +80,5 @@ void pdnf_pcnf(int count, char seen_letters[count + 1], char converted_formula[2
         }
         printf("\n");
     }
+    return 0;
 }

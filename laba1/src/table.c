@@ -2,7 +2,7 @@
 
 int calc(char converted_formula[256] , int values[26]);
 
-void create_table(int count, char seen_letters[count + 1], char converted_formula[256]) {
+int create_table(int count, char seen_letters[count + 1], char converted_formula[256]) {
     int values[26] = {0}; 
     int total_rows = 1;
 
@@ -11,7 +11,7 @@ void create_table(int count, char seen_letters[count + 1], char converted_formul
         printf("%c ", seen_letters[i]);
     }
     printf("| F\n");
-
+    // представление как 2 ** n , деление (/2) откидывает разряд
     for (int row = 0; row < total_rows; row++) {
         int number = row;
 
@@ -26,8 +26,12 @@ void create_table(int count, char seen_letters[count + 1], char converted_formul
 
    
         int result = calc(converted_formula, values);
+        if (result < 0) {
+            return 1;
+        }
         printf("| %d\n", result);
         
     }
     printf("\n");
+    return 0;
 }

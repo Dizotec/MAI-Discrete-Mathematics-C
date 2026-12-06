@@ -1,26 +1,33 @@
 #include <stdio.h>
 #include <ctype.h>
 #include <stdlib.h>
-void create_table(int count ,char  seen_letters[count+1] ,char converted_formula[256]);
-void pdnf_pcnf(int count ,char  seen_letters[count+1] ,char converted_formula[256]);
-void fictitious_vars(int count ,char  seen_letters[count+1] ,char converted_formula[256]);
-void polynomial(int count ,char  seen_letters[count+1] ,char converted_formula[256]);
+int create_table(int count ,char  seen_letters[count+1] ,char converted_formula[256]);
+int pdnf_pcnf(int count ,char  seen_letters[count+1] ,char converted_formula[256]);
+int fictitious_vars(int count ,char  seen_letters[count+1] ,char converted_formula[256]);
+int polynomial(int count ,char  seen_letters[count+1] ,char converted_formula[256]);
 char *  to_RPN( char formula[256]);
-void parser(const char *path) {
+int parser(const char *path) {
     FILE *file = fopen(path, "r");
+    if (file == NULL) {
+        return 1;
+    }
 
     char *formula = malloc(256);
     if (formula == NULL) {
-        printf("Memory error\n");
         fclose(file);
-        return;
+        return 1;
     }
-    fgets(formula , 256,file); 
+    if (fgets(formula, 256, file) == NULL) {
+        free(formula);
+        fclose(file);
+        return 1;
+    }
     printf("There is your test -> %s\n", formula );   
-    // tolower 
+    // регистр  
     for (char* i = formula ; *i != '\0';i++){
         *i = tolower(*i);
     }
+    // определение найденных переменных 
     int seen[26] = {0};
     int count = 0 ;
     for (char* i = formula ; *i != '\0';i++){
@@ -36,10 +43,9 @@ void parser(const char *path) {
     printf("letters encountered: %d\n", count);
     char *seen_letters = malloc(count+1);
     if (seen_letters == NULL) {
-        printf("Memory error\n");
         free(formula);
         fclose(file);
-        return;
+        return 1;
     }
     int k = 0; 
     for (int i = 0 ; i < 26; i++){
@@ -49,20 +55,20 @@ void parser(const char *path) {
         }
     }
     seen_letters[k] = '\0';
-    
+    // ОПН
     char * converted_formula = to_RPN( formula);
     fclose(file);
     if (converted_formula == NULL) {
-        printf("Memory error\n");
         free(formula);
         free(seen_letters);
-        return;
+        return 1;
     }
-    create_table(count , seen_letters,converted_formula);
-    pdnf_pcnf(count , seen_letters,converted_formula);
-    fictitious_vars(count , seen_letters,converted_formula);
-    polynomial(count , seen_letters,converted_formula);
+    int status = create_table(count, seen_letters, converted_formula)
+        || pdnf_pcnf(count, seen_letters, converted_formula)
+        || fictitious_vars(count, seen_letters, converted_formula)
+        || polynomial(count, seen_letters, converted_formula);
     free(converted_formula);
     free(seen_letters);
     free(formula);
+    return status;
 }

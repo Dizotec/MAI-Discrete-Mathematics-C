@@ -8,13 +8,11 @@
 int calc(char *converted_formula, int values[26]){
     size_t capacity = strlen(converted_formula) + 1;
     if (capacity > SIZE_MAX / sizeof(int)) {
-        fprintf(stderr, "Formula is too long.\n");
-        exit(EXIT_FAILURE);
+        return -1;
     }
     int *stack = malloc(capacity * sizeof(*stack));
     if (stack == NULL) {
-        fprintf(stderr, "Cannot allocate calculation stack.\n");
-        exit(EXIT_FAILURE);
+        return -1;
     }
     size_t stack_index = 0;
     for (char* c = converted_formula; *c !='\0' ;c++ ) {
@@ -54,7 +52,6 @@ int calc(char *converted_formula, int values[26]){
 
         }
     }
-    // Сохраняем ответ до освобождения массива.
     int result = stack[0];
     free(stack);
     return result;

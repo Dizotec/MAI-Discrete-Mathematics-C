@@ -1,10 +1,23 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 int calc(char *converted_formula, int values[26]);
+
 char *join_expr(const char *left, char op, const char *right) {
-    size_t size = strlen(left) + strlen(right) + 4;
+    if (left == NULL || right == NULL) {
+        return NULL;
+    }
+    size_t left_length = strlen(left);
+    size_t right_length = strlen(right);
+    if (left_length > SIZE_MAX - 4 || right_length > SIZE_MAX - 4 - left_length) {
+        return NULL;
+    }
+    size_t size = left_length + right_length + 4;
     char *result = malloc(size);
+    if (result == NULL) {
+        return NULL;
+    }
     snprintf(result, size, "(%s%c%s)", left, op, right);
     return result;
 }
@@ -63,8 +76,7 @@ char *make_xor(const char *left, const char *right, char basis) {
 
     return result;
 }
-char *make_binary(const char *left, char op,
-                  const char *right, char basis) {
+char *make_binary(const char *left, char op,const char *right, char basis) {
     char *temp;
     char *result;
 
@@ -112,7 +124,14 @@ char *make_binary(const char *left, char op,
     return NULL;
 }
 char *convert_basis(char *formula, char basis) {
-    char **stack = malloc((strlen(formula) + 1) * sizeof(char *));
+    size_t capacity = strlen(formula) + 1;
+    if (capacity > SIZE_MAX / sizeof(char *)) {
+        return NULL;
+    }
+    char **stack = malloc(capacity * sizeof *stack);
+    if (stack == NULL) {
+        return NULL;
+    }
     int top = 0;
 
     char letter[2] = {'a', '\0'};
@@ -126,47 +145,61 @@ char *convert_basis(char *formula, char basis) {
 
     for (int i = 0; formula[i] != '\0'; i++) {
         char c = formula[i];
+        char *term;
 
         if (c >= 'a' && c <= 'z') {
-            stack[top] = malloc(2);
-            stack[top][0] = c;
-            stack[top][1] = '\0';
-            top++;
+            term = malloc(2);
+            if (term == NULL) {
+                goto failure;
+            }
+            term[0] = c;
+            term[1] = '\0';
         }
         else if (c == '0' || c == '1') {
             char *opposite = make_not(letter, basis);
+            if (opposite == NULL) {
+                goto failure;
+            }
 
             if (c == '0') {
-                stack[top] = make_and(letter, opposite, basis);
+                term = make_and(letter, opposite, basis);
             } else {
-                stack[top] = make_or(letter, opposite, basis);
+                term = make_or(letter, opposite, basis);
             }
 
             free(opposite);
-            top++;
         }
         else if (c == '!') {
-            char *old = stack[top - 1];
-            stack[top - 1] = make_not(old, basis);
+            char *old = stack[--top];
+            term = make_not(old, basis);
             free(old);
         }
         else {
             char *right = stack[--top];
             char *left = stack[--top];
 
-            stack[top] = make_binary(left, c, right, basis);
-            top++;
-
+            term = make_binary(left, c, right, basis);
             free(left);
             free(right);
         }
+        if (term == NULL) {
+            goto failure;
+        }
+        stack[top++] = term;
     }
 
     char *result = stack[0];
     free(stack);
     return result;
+
+failure:
+    while (top > 0) {
+        free(stack[--top]);
+    }
+    free(stack);
+    return NULL;
 }
-void zhegalkin(int count, char *seen_letters, char *formula) {
+int zhegalkin(int count, char *seen_letters, char *formula) {
     int total_rows = 1;
     int values[26] = {0};
 
@@ -174,7 +207,10 @@ void zhegalkin(int count, char *seen_letters, char *formula) {
         total_rows *= 2;
     }
 
-    int *coeff = malloc(total_rows * sizeof(int));
+    int *coeff = malloc(total_rows * sizeof *coeff);
+    if (coeff == NULL) {
+        return 1;
+    }
 
 
     for (int row = 0; row < total_rows; row++) {
@@ -186,6 +222,10 @@ void zhegalkin(int count, char *seen_letters, char *formula) {
         }
 
         coeff[row] = calc(formula, values);
+        if (coeff[row] < 0) {
+            free(coeff);
+            return 1;
+        }
     }
 
 
@@ -240,15 +280,22 @@ void zhegalkin(int count, char *seen_letters, char *formula) {
 
     printf("\n");
     free(coeff);
+    return 0;
 }
-void polynomial(int count ,char  seen_letters[count+1] ,char converted_formula[256]){
-    printf("PDNF (if it exists) closes 1 task\nPierce's arrow:\n");
+int polynomial(int count ,char  seen_letters[count+1] ,char converted_formula[256]){
+    
     char *result = convert_basis(converted_formula, '$');
+    if (result == NULL) {
+        return 1;
+    }
     printf("NOR: %s\n", result);
     free(result);
 
     result = convert_basis(converted_formula, '/');
+    if (result == NULL) {
+        return 1;
+    }
     printf("NAND: %s\n", result);
-    zhegalkin(count, seen_letters, converted_formula);
     free(result);
+    return zhegalkin(count, seen_letters, converted_formula);
 }
