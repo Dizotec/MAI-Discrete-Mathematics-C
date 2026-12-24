@@ -72,7 +72,7 @@ int value_at(const Node *root, const char *name, double x, double *result) {
     return status;
 }
 
-int zeta_even(int k, double epsilon, double *result) {
+int dzeta_even(int k, double epsilon, double *result) {
     if (!result || epsilon <= 0 || !isfinite(epsilon)) return INVALID_ARGUMENT;
 
     double bernoulli;
@@ -88,7 +88,7 @@ int zeta_even(int k, double epsilon, double *result) {
     return 0;
 }
 
-int zeta_three(double epsilon, double *result) {
+int dzeta_three(double epsilon, double *result) {
     if (!result || epsilon <= 0 || !isfinite(epsilon)) return INVALID_ARGUMENT;
     if (epsilon < 4 * DBL_EPSILON) return MATH_ERROR;
 

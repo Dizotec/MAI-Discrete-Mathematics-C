@@ -36,9 +36,9 @@ int calculate(const Node *root, const Trie *variables, double *result);
 int value_at(const Node *root, const char *name, double x, double *result);
 
 int bernoulli_even(int k, double *result);
-int zeta_even(int k, double epsilon, double *result);
+int dzeta_even(int k, double epsilon, double *result);
 
 int harmonic_numbers(int count, double *h);
-int zeta_three(double epsilon, double *result);
+int dzeta_three(double epsilon, double *result);
 
 #endif

@@ -100,13 +100,13 @@ int main(void) {
     if (status) return status;
 
     for (int k = 1; k <= 3; k++) {
-        status = zeta_even(k, 1e-10, &result);
+        status = dzeta_even(k, 1e-10, &result);
         if (status) return status;
-        printf("zeta(%d) = %.12f\n", 2 * k, result);
+        printf("dzeta(%d) = %.12f\n", 2 * k, result);
     }
 
-    status = zeta_three(1e-10, &result);
+    status = dzeta_three(1e-10, &result);
     if (status) return status;
-    printf("zeta(3) = %.12f\n", result);
+    printf("dzeta(3) = %.12f\n", result);
     return 0;
 }
