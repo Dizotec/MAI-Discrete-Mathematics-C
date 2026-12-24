@@ -14,23 +14,23 @@ static int priority(char c) {
     }
 }
 
+static const char letters[] = "abcdefghijklmnopqrstuvwxyz";
+
 static const char *function_name(const char *start, size_t length) {
-    const char *functions[] = {"sin", "cos", "tg", "ctg", "ln", "log", NULL};
-    for (int i = 0; functions[i] != NULL; i++) {
-        if (strlen(functions[i]) == length && strncmp(start, functions[i], length) == 0) {
-            return functions[i];
-        }
+    const char *names[] = {"sin", "cos", "tg", "ctg", "ln", "log", NULL};
+    for (int i = 0; names[i]; i++) {
+        if (strlen(names[i]) == length && !strncmp(start, names[i], length)) return names[i];
     }
     return NULL;
 }
 
 char *to_RPN(const char *formula) {
-    if (formula == NULL) return NULL;
+    if (!formula) return NULL;
 
     size_t capacity = strlen(formula) + 1;
     char *result = malloc(2 * capacity);
-    const char **operation_stack = malloc(capacity * sizeof(*operation_stack));
-    if (result == NULL || operation_stack == NULL) goto error;
+    const char **stack = malloc(capacity * sizeof(*stack));
+    if (!result || !stack) goto error;
 
     size_t count = 0, written = 0;
     int need_operand = 1;
@@ -40,10 +40,10 @@ char *to_RPN(const char *formula) {
         while (isspace((unsigned char)*c)) c++;
 
         if (need_operand) {
-            if (*c == '\0') goto error;
-            int variable_only = count > 0 && *operation_stack[count - 1] == '`';
+            if (!*c) goto error;
+            int variable_only = count && *stack[count - 1] == '`';
             if (!variable_only && strchr("(~#-", *c)) {
-                operation_stack[count++] = *c == '-' ? "~" : c;
+                stack[count++] = *c == '-' ? "~" : c;
                 c++;
                 continue;
             }
@@ -57,46 +57,46 @@ char *to_RPN(const char *formula) {
             }
             else if (!variable_only && strncmp(c, "c_pi", 4) == 0) c += 4;
             else if (!variable_only && strncmp(c, "c_e", 3) == 0) c += 3;
-            else if (*c >= 'a' && *c <= 'z') {
-                while (*c >= 'a' && *c <= 'z') c++;
-                size_t length = c - start;
-                const char *name = function_name(start, length);
-                if (name != NULL) {
+            else {
+                size_t length = strspn(c, letters);
+                if (!length) goto error;
+                const char *name = function_name(c, length);
+                c += length;
+                if (name) {
                     while (isspace((unsigned char)*c)) c++;
                     if (variable_only || *c != '(') goto error;
-                    operation_stack[count++] = name;
+                    stack[count++] = name;
                     c++;
                     continue;
                 }
             }
-            else goto error;
 
             while (start < c) result[written++] = *start++;
             result[written++] = ' ';
             if (variable_only) {
-                result[written++] = *operation_stack[--count];
+                result[written++] = *stack[--count];
                 result[written++] = ' ';
             }
             need_operand = 0;
             continue;
         }
 
+        int current = priority(*c);
         while (count > 0) {
-            int top = priority(*operation_stack[count - 1]);
-            if (top == 0 || top < priority(*c)) break;
-            if (*c == '^' && top == priority(*c)) break;
-            result[written++] = *operation_stack[--count];
+            int top = priority(*stack[count - 1]);
+            if (!top || top < current || (*c == '^' && top == current)) break;
+            result[written++] = *stack[--count];
             result[written++] = ' ';
         }
 
-        if (*c == '\0') break;
+        if (!*c) break;
+        need_operand = *c != ')';
         if (*c == ')' || *c == ',') {
             if (count == 0) goto error;
-            const char *top = operation_stack[--count];
+            const char *top = stack[--count];
             if (*c == ',') {
                 if (strcmp(top, "log") != 0) goto error;
-                operation_stack[count++] = ",";
-                need_operand = 1;
+                stack[count++] = ",";
             }
             else if (*top != '(') {
                 if (strcmp(top, "log") == 0) goto error;
@@ -107,83 +107,72 @@ char *to_RPN(const char *formula) {
         }
         else {
             if (!strchr("+-*/^`", *c)) goto error;
-            operation_stack[count++] = c;
-            need_operand = 1;
+            stack[count++] = c;
         }
         c++;
     }
 
     if (count != 0) goto error;
     result[written - 1] = '\0';
-    free(operation_stack);
+    free(stack);
     return result;
 
 error:
-    free(operation_stack);
+    free(stack);
     free(result);
     return NULL;
 }
 
 Node *build_tree(const char *rpn) {
-    if (rpn == NULL) return NULL;
+    if (!rpn) return NULL;
 
-    size_t capacity = strlen(rpn) + 1;
-    size_t count = 0;
+    size_t capacity = strlen(rpn) + 1, count = 0;
     char *copy = malloc(capacity);
-    Node **stack = calloc(capacity, sizeof(Node *));
-    if (copy == NULL || stack == NULL) goto error;
+    Node **stack = malloc(capacity * sizeof(*stack));
+    Node *root = NULL;
+    if (!copy || !stack) goto end;
 
     strcpy(copy, rpn);
     const char *spaces = " \t\r\n";
-    for (char *token = strtok(copy, spaces); token != NULL; token = strtok(NULL, spaces)) {
+    for (char *token = strtok(copy, spaces); token; token = strtok(NULL, spaces)) {
         Node *node;
         size_t length = strlen(token);
         size_t args = 0;
+        if (length == 1 && priority(*token)) args = (*token == '~' || *token == '#') ? 1 : 2;
+        else if (function_name(token, length)) args = strcmp(token, "log") == 0 ? 2 : 1;
 
-        if (length == 1 && priority(*token)) {
-            args = (*token == '~' || *token == '#') ? 1 : 2;
-        }
-        else if (function_name(token, length)) {
-            args = strcmp(token, "log") == 0 ? 2 : 1;
-        }
-
-        if (args > 0) {
-            if (count < args) goto error;
+        if (args) {
+            if (count < args) goto end;
             Node *left = stack[count - args];
             Node *right = args == 2 ? stack[count - 1] : NULL;
-            if (*token == '`' && right->type != VARIABLE) goto error;
+            if (*token == '`' && right->type != VARIABLE) goto end;
             node = create_node(OPERATION, 0, token, left, right);
         }
-        else if (strcmp(token, "c_pi") == 0) {
-            node = create_node(NUMBER, acos(-1.0), token, NULL, NULL);
-        }
-        else if (strcmp(token, "c_e") == 0) {
-            node = create_node(NUMBER, exp(1.0), token, NULL, NULL);
-        }
-        else if (strspn(token, "abcdefghijklmnopqrstuvwxyz") == length) {
-            node = create_node(VARIABLE, 0, token, NULL, NULL);
-        }
+        else if (!strcmp(token, "c_pi")) node = create_node(NUMBER, acos(-1.0), token, NULL, NULL);
+        else if (!strcmp(token, "c_e")) node = create_node(NUMBER, exp(1.0), token, NULL, NULL);
+        else if (strspn(token, letters) == length) node = create_node(VARIABLE, 0, token, NULL, NULL);
         else {
             char *end;
             double value = strtod(token, &end);
-            if (*end != '\0' || !isfinite(value)) goto error;
+            if (*end || !isfinite(value)) goto end;
             node = create_node(NUMBER, value, NULL, NULL, NULL);
         }
-
-        if (node == NULL) goto error;
+        if (!node) goto end;
         count -= args;
         stack[count++] = node;
     }
+    if (count == 1) root = stack[--count];
 
-    if (count != 1) goto error;
-    Node *root = stack[0];
+end:
+    while (count) free_tree(stack[--count]);
     free(stack);
     free(copy);
     return simplify_tree(root);
+}
 
-error:
-    while (count > 0) free_tree(stack[--count]);
-    free(stack);
-    free(copy);
-    return NULL;
+Node *parse_expression(const char *formula) {
+    char *rpn = to_RPN(formula);
+    Node *root = build_tree(rpn);
+    free(rpn);
+    return root;
 }
