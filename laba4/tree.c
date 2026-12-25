@@ -97,17 +97,26 @@ Node *simplify_tree(Node *root) {
     if (!root || root->type != OPERATION) return root;
 
     root->left = simplify_tree(root->left);
-    if (!root->left) goto error;
+    if (!root->left) {
+        free_tree(root);
+        return NULL;
+    }
     if (root->right) {
         root->right = simplify_tree(root->right);
-        if (!root->right) goto error;
+        if (!root->right) {
+            free_tree(root);
+            return NULL;
+        }
     }
 
     Node *left = root->left, *right = root->right;
     char op = *root->name;
 
     if (op == '`') {
-        if (!right || right->type != VARIABLE) goto error;
+        if (!right || right->type != VARIABLE) {
+            free_tree(root);
+            return NULL;
+        }
         Node *result = differentiate(left, right->name);
         free_tree(root);
         return result;
@@ -115,7 +124,10 @@ Node *simplify_tree(Node *root) {
 
     if (left->type == NUMBER && (!right || right->type == NUMBER)) {
         double value = apply_operation(root->name, left->value, right ? right->value : 0);
-        if (!isfinite(value)) goto error;
+        if (!isfinite(value)) {
+            free_tree(root);
+            return NULL;
+        }
         return set_number(root, value);
     }
     if (!right) return root;
@@ -137,7 +149,10 @@ Node *simplify_tree(Node *root) {
         set_number(left, factor);
     }
     else if (op == '*' || op == '/') {
-        if (op == '/' && is_number(right, 0)) goto error;
+        if (op == '/' && is_number(right, 0)) {
+            free_tree(root);
+            return NULL;
+        }
         if (is_number(left, 0) || is_number(right, 0)) return set_number(root, 0);
         if (is_number(right, 1)) return keep_child(root, left);
         if (op == '*' && is_number(left, 1)) return keep_child(root, right);
@@ -149,9 +164,6 @@ Node *simplify_tree(Node *root) {
     }
     return root;
 
-error:
-    free_tree(root);
-    return NULL;
 }
 
 static Node *number(double value) {
@@ -324,7 +336,7 @@ int bernoulli_even(int k, double *result) {
 
 int harmonic_numbers(int count, double *h) {
     if (count < 1 || !h) return INVALID_ARGUMENT;
-    Node *base = parse_expression("-ln(1-x)/(1-x)");
+    Node *base = parse_expression("-ln(1-x)/(1-x)"); // производящая 
     if (!base) return MEMORY_ERROR;
 
     Node *g = NULL;

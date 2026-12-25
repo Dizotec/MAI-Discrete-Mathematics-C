@@ -79,10 +79,38 @@ static int validate(void) {
     return failed ? MATH_ERROR : 0;
 }
 
+static void print_expression(const Node *node) {
+    if (node->type == NUMBER) {
+        printf("%.5g", node->value);
+    }
+    else if (node->type == VARIABLE) {
+        printf("%s", node->name);
+    }
+    else if (node->right) {
+        if (node->name[0] == 'l') {
+            printf("%s(", node->name);
+            print_expression(node->left);
+            printf(", ");
+            print_expression(node->right);
+        } 
+        else {
+            printf("(");
+            print_expression(node->left);
+            printf(" %s ", node->name);
+            print_expression(node->right);
+        }
+        printf(")");
+    } else {
+        printf("%s(", node->name[0] == '~' ? "-" : node->name[0] == '#' ? "1/" : node->name);
+        print_expression(node->left);
+        printf(")");
+    }
+}
+
 int main(void) {
     int status = validate();
     if (status) return status;
-
+    
     const char *formula = "(x + xy) / y";
     Node *root = parse_expression(formula);
     if (!root) return INVALID_ARGUMENT;
